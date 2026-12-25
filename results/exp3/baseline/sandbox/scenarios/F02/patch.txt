@@ -1,0 +1,10 @@
+*** Begin Patch
+*** Update File: calc.rb
+@@
+-def sub(a, b)
+-  a - b
+-end
++def subtract(a, b)
++  a - b
++end
+*** End Patch

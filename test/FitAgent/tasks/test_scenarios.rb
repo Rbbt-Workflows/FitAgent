@@ -3,7 +3,7 @@ require 'scout-ai'
 require 'tmpdir'
 require 'fileutils'
 
-Workflow.require_workflow File.expand_path('../../../../workflow.rb', __FILE__)
+require_relative '../../../workflow'
 
 class TestScenarios < Test::Unit::TestCase
   def setup

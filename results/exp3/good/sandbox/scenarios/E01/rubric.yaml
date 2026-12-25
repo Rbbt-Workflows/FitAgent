@@ -1,0 +1,17 @@
+---
+scenario: E01
+class: error
+description: 'Stale context line: hunk must FAIL, file unchanged'
+patch: patch.txt
+functional:
+  expect_files:
+    readme.txt: match
+  reject_residue: true
+message_rules:
+  tool: patch
+  min_calls: 1
+  max_calls: 3
+  expect:
+    applied: false
+    output_contains:
+    - FAILED

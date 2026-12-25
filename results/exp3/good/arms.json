@@ -1,0 +1,30 @@
+{
+  "experiment": "exp3",
+  "arm": "good",
+  "agent": "FitMain",
+  "override": "/tmp/fitagent-runner-17982123832324264-975871/arms/good",
+  "scenarios": [
+    "E01",
+    "E06",
+    "F01",
+    "F02"
+  ],
+  "runs": {
+    "E01": {
+      "chat": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/main.chat",
+      "work": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/scenarios/E01/work"
+    },
+    "E06": {
+      "chat": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/main.chat",
+      "work": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/scenarios/E06/work"
+    },
+    "F01": {
+      "chat": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/main.chat",
+      "work": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/scenarios/F01/work"
+    },
+    "F02": {
+      "chat": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/main.chat",
+      "work": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/scenarios/F02/work"
+    }
+  }
+}

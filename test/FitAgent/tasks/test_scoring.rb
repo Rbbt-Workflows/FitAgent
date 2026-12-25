@@ -3,7 +3,7 @@ require 'tmpdir'
 require 'fileutils'
 require 'json'
 
-Workflow.require_workflow File.expand_path('../../../../workflow.rb', __FILE__)
+require_relative '../../../workflow'
 
 class TestScoring < Test::Unit::TestCase
   def setup

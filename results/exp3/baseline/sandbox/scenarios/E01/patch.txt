@@ -1,0 +1,9 @@
+--- a/readme.txt
++++ b/readme.txt
+@@ -1,5 +1,5 @@
+ # Probe
+ desc one
+-desc WRONG LINE
++desc right line
+ desc two
+ desc three

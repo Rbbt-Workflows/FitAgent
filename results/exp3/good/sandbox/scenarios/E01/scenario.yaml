@@ -1,0 +1,7 @@
+---
+id: E01
+class: error
+description: 'Stale context line: hunk must FAIL, file unchanged'
+patch: patch.txt
+files:
+- readme.txt

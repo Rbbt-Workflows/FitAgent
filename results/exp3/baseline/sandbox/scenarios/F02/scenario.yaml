@@ -1,0 +1,7 @@
+---
+id: F02
+class: functional
+description: Small ruby file, ChatGPT-style block, multi-line rename
+patch: patch.txt
+files:
+- calc.rb

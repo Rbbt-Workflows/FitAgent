@@ -3,7 +3,8 @@
 require 'test/unit'
 require 'fileutils'
 require File.expand_path(__FILE__).sub(%r(/test/.*), '/test/test_helper.rb')
-Workflow.require_workflow File.expand_path('../../../../workflow.rb', __FILE__)
+require_relative '../../../workflow'
+require 'FitAgent/tasks/other' # Historical tasks are opt-in for these tests.
 require 'FitAgent/runner'
 require 'FitAgent/evolve'
 require 'FitAgent/agent_chat'

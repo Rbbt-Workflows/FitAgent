@@ -4,7 +4,8 @@ require 'fileutils'
 require 'json'
 require 'stringio'
 
-Workflow.require_workflow File.expand_path('../../../../workflow.rb', __FILE__)
+require_relative '../../../workflow'
+require 'FitAgent/tasks/other' # Historical tasks are opt-in for these tests.
 
 # Tests for the multi-arm runner + override staging (research/07 section 2
 # step 1; design fitagent-improvement-loop-v1 "Agent override dir -> run

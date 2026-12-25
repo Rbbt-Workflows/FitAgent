@@ -1,22 +1,9 @@
-# Standalone contract test. No native Scout, job execution, or LLM required.
-require 'minitest/autorun'
+require 'test/unit'
 require 'tmpdir'
 require 'fileutils'
-class ParameterException < StandardError; end unless defined?(ParameterException)
-module FitAgent
-  class << self
-    attr_reader :declared_dependencies
-    def input(*args); end
-    def task(*args, &block); end
-    def extension(*args); end
-    def export(*args); end
-    def dep(name, *args, &block)
-      (@declared_dependencies ||= {})[name] = block if block
-    end
-  end
-end
-require_relative '../../../lib/FitAgent/tasks/use_case'
-class TestEvaluationLayout < Minitest::Test
+require_relative '../../../workflow'
+
+class TestEvaluationLayout < Test::Unit::TestCase
   def test_separate_rubric_and_legacy_rejection
     Dir.mktmpdir do |dir|
       scenario=File.join(dir,'case'); FileUtils.mkdir_p(scenario)
@@ -25,18 +12,27 @@ class TestEvaluationLayout < Minitest::Test
       FitAgent.check_scenario_directory(scenario)
       %w[analyze.chat analysis.chat].each do |name|
         path=File.join(scenario,name); File.write(path,'private')
-        assert_raises(ParameterException) { FitAgent.check_scenario_directory(scenario) }
+        assert_raise(ParameterException) { FitAgent.check_scenario_directory(scenario) }
         File.unlink(path)
       end
       File.symlink(File.join(dir,'absent'),File.join(scenario,'analyze.chat'))
-      assert_raises(ParameterException) { FitAgent.check_scenario_directory(scenario) }
-      assert_raises(ParameterException) { FitAgent.check_scenario_directory(File.join(scenario,'main.chat')) }
+      assert_raise(ParameterException) { FitAgent.check_scenario_directory(scenario) }
+      assert_raise(ParameterException) { FitAgent.check_scenario_directory(File.join(scenario,'main.chat')) }
     end
   end
+
   def test_bundle_dependency_selection
-    f=FitAgent.declared_dependencies.fetch(:analyze); step=Object.new
-    assert_nil f.call('x',{skip_analysis:true},[step])
-    assert_equal({evaluation:'external'},f.call('x',{evaluation:'external'},[step]))
-    assert_same step,f.call('x',{'FitAgent#use_case'=>'old',evaluation:'external'},[step])['FitAgent#use_case']
+    Dir.mktmpdir do |dir|
+      evaluation = File.join(dir, 'rubric.chat')
+      File.write(evaluation, 'user: Assess the result')
+      run = FitAgent.job(:use_case, 'existing', use_case: dir)
+      options = {'FitAgent#use_case' => run, evaluation: evaluation}
+      bundle = FitAgent.job(:bundle, 'with-analysis', options.dup)
+      analysis = bundle.step(:analyze)
+      assert_equal run.path.to_s, analysis.step(:use_case).path.to_s
+      assert_equal evaluation, analysis.recursive_inputs[:evaluation].to_s
+      skipped = FitAgent.job(:bundle, 'without-analysis', options.merge(skip_analysis: true))
+      assert_nil skipped.step(:analyze)
+    end
   end
 end

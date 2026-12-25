@@ -1,0 +1,7 @@
+---
+id: F01
+class: functional
+description: Small text file, canonical unified diff, single-line change
+patch: patch.txt
+files:
+- notes.txt

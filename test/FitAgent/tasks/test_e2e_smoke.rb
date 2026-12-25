@@ -20,7 +20,7 @@ class TestE2ELiveSmoke < Test::Unit::TestCase
   # The shipped example target (repo-level default; selecting it here keeps
   # this smoke example-specific, which is allowed outside lib/).
   TARGET = FitAgent::Scenarios.loaded_target ||
-           FitAgent::TargetSpec.load(File.expand_path('../../../../examples/computeruse-patch/target.yaml', __dir__))
+           FitAgent::TargetSpec.load(File.expand_path('../../../examples/computeruse-patch/target.yaml', __dir__))
 
   def setup
     @tmp = Path.setup(File.join(Dir.mktmpdir('fitagent-e2e')))

@@ -1,156 +1,128 @@
-FitAgent: an agent fitness harness for testing and evaluating agents in any repository
+Run and evaluate Scout agents
 
-FitAgent is a Scout workflow that measures how well an LLM agent "fits" a
-task. It offers two avenues of investigation:
+Use FitAgent to inspect an agent’s tool calls, test a response against a
+rubric, or run a complete assignment and review the work it leaves behind.
 
-1. **Scenario avenue — `use_case` + `analyze`.** Define a use case
-   scenario (a blind task chat plus supporting data) and run an agent
-   end-to-end against it inside an isolated job sandbox. `analyze` then
-   reuses the `use_case` step and has a `ChatAnalyst` agent review the
-   run: it walks the chat provenance (nested jobs, tool calls, agent
-   delegations, token usage) and returns a written assessment.
-2. **Response avenue — `agent_ask` + `evaluate_agent`.** Do a single
-   inference step by an agent on a chat you supply — with the agent's own
-   `start_chat` and optional additional doctrine — to see how it reacts,
-   then have the `FitAgent` evaluator persona grade that response against
-   a rubric file.
+With Scout and Scout-AI installed, try the recorded example from this checkout.
+It needs no endpoint.
 
-Both avenues work against any agent definition directory and, for the
-scenario avenue, any target repository.
+```sh
+scout workflow task workflow.rb transcript_trial \
+  --transcript examples/trials/recovery.chat \
+  --rules examples/trials/placement.json
+```
 
-| Task | Avenue | What it does |
-| ---- | ------ | ------------ |
-| `use_case` | scenario | Stage a sandbox (use case + agent defs + endpoints + optional repo) and run the agent via `scout-ai agent ask`; the job result is the agent's final answer |
-| `analyze` | scenario | Let `ChatAnalyst` evaluate a completed run, following the chat and job provenance |
-| `agent_ask` | response | One-step inference: the named agent answers the supplied chat once; tool calls are returned, not executed |
-| `evaluate_agent` | response | Grade the `agent_ask` response against a rubric file using the `FitAgent` evaluator persona |
+The JSON result has `"matched":false`. The first write used `project` where
+the rule required `tmp`. The agent corrected the location and validated the
+draft. Only the first-write check failed. A failed check is a valid result,
+so scripts should inspect `matched` even when the command succeeds.
 
-The fit-era tasks (`compare`, `evolve`, `catalogue`, `override`, `score`,
-`run_arms`, `fit`) live in `lib/FitAgent/tasks/other.rb`, are not required
-by `workflow.rb`, and are currently deactivated; the retired README
-sections are preserved in `research/12-readme-retired-fit-era.md`.
+For a new assignment, start with `use_case`. Choose `trial` for deterministic
+checks, `analyze` for a written review or `bundle` to collect evidence.
+For a short response probe, start with `agent_ask` and choose `response_trial`
+or `evaluate_agent`. Each downstream task can run its dependency for you.
 
-Keys are never expected in the target repository: set
-`SCOUT_AI_<NAME>_KEY` in the environment (for example `SCOUT_AI_QWEN_KEY`)
-and `use_case` materializes it into the per-run job sandbox at execution
-time.
-
-Use `scout workflow task FitAgent <task> --help` or the ScoutCoder
-`list_tasks` / `task_inputs` tools to see every input.
-
-Agent-tool caveat: due to a scout-ai tool-definition bug triggered by the
-hidden `endpoint_analyst` input on `use_case` (`LLM.workflow_tools` raises
-`NoMethodError`; reproduction:
-`doc_redesign/consolidation/tmp/pin_hidden_input_bug.rb` and its
-`.out.json`), an agent given `tool: FitAgent` currently receives NO
-FitAgent tools. The tasks remain fully runnable via the CLI and
-programmatic job routes until the framework defect is fixed.
-
-Usage detail (use case layout, analyst instruction resolution, repo
-staging with `repo_mode`, endpoint and credential hygiene) is in
-[doc/user/README.md](doc/user/README.md); the run sandbox layout,
-MiniTools staging, environment variables and testing are in
-[doc/developer/README.md](doc/developer/README.md); the
-`fitagent-agent-evaluation` skill under `skills/` helps pick the right
-avenue and task for an evaluation question.
+- [Choose a task and prepare inputs](doc/user/README.md)
+- [Write behavioural checks](doc/user/Trials.md)
+- [Review or continue a specific execution](doc/user/ScenarioEvaluation.md)
 
 # Tasks
 
-## agent_ask
-One-step inference: the named agent answers the supplied chat exactly
-once, so you can see how it reacts given its own `start_chat` and any
-additional doctrine.
-
-Inputs: `agent` (agent name; leaving it unset yields a bare model with no
-persona — `none` is not a supported value), `doctrine` (additional
-doctrine, appended as a system message), `chat` (the task chat in
-Scout-AI chat-file format, with `assistant`/`system`/`tool` roles
-stripped). The model is asked once with `return_tool_calls: true` — the
-first response is returned without chaining or executing tool calls. The
-result is a chat; the transcript is saved at `<job>.files/<agent>.chat`.
-Behavior detail, input semantics and the CLI example:
-[doc/user/README.md](doc/user/README.md) § "Response avenue".
-
-## evaluate_agent
-Evaluate the performance of an agent in a scenario based on an evaluation
-rubric. Depends on `agent_ask` (same inputs: `agent`, `doctrine`, `chat`)
-and grades its response.
-
-| Input | Type | Default | Description |
-| ----- | ---- | ------- | ----------- |
-| `rubric` | text | required | File path to the rubric; the file is attached to the evaluator's chat |
-| `agent` | string | | Forwarded to `agent_ask` |
-| `doctrine` | text | | Forwarded to `agent_ask` |
-| `chat` | text | | Forwarded to `agent_ask` |
-
-Behavior: run the `FitAgent` evaluator persona (this repository's
-`start_chat`) with its workflow detached, so it judges purely from the
-chat. Its prompt is assembled as: the task chat, the rubric file, the
-agent's response from the `agent_ask` dependency, and a request to return
-the evaluation. The task result is a chat; the transcript is saved at
-`<job>.files/FitAgent.chat`.
-
-```bash
-scout workflow task FitAgent evaluate_agent \
-    --agent ScoutCoder --chat "$(cat <use-case-dir>/main.chat)" \
-    --rubric my-rubric.md
-```
-
 ## use_case
-Stage a self-contained use case inside an isolated job sandbox and run the
-agent under test against it, end to end, through `scout-ai agent ask`.
+Run an assignment in a Scout job directory and return the worker’s answer as text.
 
-| Input | Type | Default | Description |
-| ----- | ---- | ------- | ----------- |
-| `use_case` | path | required | Path to the use case directory (`main.chat`, optional `analyze.chat`, data). May also point at a previous `use_case` job path or result file: it is remapped to that job's staged use case directory (`<job>.files/sandbox/use_case`) so a scenario can be re-run without re-staging. The remap applies to `sandbox`-rooted runs; when `repo` staging was used, point at the staged copy inside `<job>.files/<repo-name>/` directly |
-| `agents` | path | | Path to agent definitions; copied into the sandbox as `Agent/` so the inner run resolves them locally |
-| `main_agent` | string | `MainAgent` | Which agent (directory under `--agents`) the inner run asks |
-| `endpoint` | select | | Endpoint name resolved from the sandbox `etc/AI/` (hidden input; on `analyze` it reaches only the inner `use_case` run — pair it with `endpoint_analyst` to use one endpoint everywhere) |
-| `repo` | path | | Optional target repository staged inside the sandbox |
-| `repo_mode` | select | `copy` | How to stage `repo`: `copy`, `link` or `git` (see the deployment section) |
-| `exclude` | array | `["var", ".git", "tmp"]` | Declared exclusion patterns for copy mode; the current rsync invocation applies a fixed set (`.git`, `tmp`, `etc/AI`, `main.chat.files`) and does not consume this input |
+Supply a directory containing `main.chat` and any supporting files as
+`use_case`. Keep rubrics outside it. FitAgent rejects root-level
+`analyze.chat` and `analysis.chat`. Choose the worker with `main_agent`
+(default `MainAgent`) and its model configuration with `endpoint`.
+An optional `agents` directory supplies local agent definitions.
 
-Behavior: stage the sandbox (use case files, endpoints, path maps, agents,
-linked tool workflows including MiniTools), then run
-`scout-ai agent ask <main_agent> -c main.chat -e <endpoint>` inside it.
+Supply `repo` to stage a project. The default `repo_mode` is `copy`.
+Use `git` for a local clone or `link` only for intentional writes to a
+live directory. See the [staging guide](doc/user/README.md#staging-a-project).
 
-Artifacts:
+Set `inference_limit` to a positive number of main-agent rounds. The
+default backend can execute several tools in the last round before it
+stops. A checkpoint can leave the assignment unfinished. Find the
+transcript at `main.chat` under the directory in the Step’s `sandbox`
+info field and the worker log in `<job>.files/log.txt`.
 
-- job result (text): the agent's final answer;
-- `<job>.files/sandbox/` (or `<job>.files/<repo-name>/`): the full
-  sandbox, including the `main.chat` transcript left by the inner run; the
-  sandbox path is recorded in the job info (`sandbox` key), which is how
-  `analyze` finds it;
-- `<job>.files/log.txt`: the inner run's log.
+## trial
+Check the new tool calls from a `use_case` execution and return a JSON report.
 
-```bash
-scout workflow task FitAgent use_case \
-    --agents <agent-suite-dir> --use_case <use-case-dir> --endpoint qwen --main_agent Planned
-```
+Supply the worker inputs and an external `rules` file. The report identifies
+the source Step, the observed ending (`stop`), the overall match (`matched`),
+individual `checks` and a `calls` index. Message offsets start at zero in
+the appended response. Earlier calls in the input chat do not count.
+
+Checks run after execution and cannot block actions. A rule can match a
+partial run. Use [the rule guide](doc/user/Trials.md) to interpret results.
+If the original prompt changed or the run predates prompt tracking, use
+`transcript_trial` with a verified response-only extract.
 
 ## analyze
-Evaluate a completed scenario run with the `ChatAnalyst` agent, walking
-the chat provenance of the run (nested jobs, tool calls, delegations,
-token usage).
+Ask ChatAnalyst to review a `use_case` execution and return a Markdown assessment.
 
-Depends on `use_case` and inherits all of its inputs (`use_case`,
-`agents`, `main_agent`, `endpoint`, `repo`, `repo_mode`, `exclude`), so a
-single call both runs and analyzes a scenario.
+Supply the worker inputs or reuse a completed Step. Nonblank `instructions`
+take priority over an external `evaluation` chat file. With neither, the
+analyst reviews success, tool use, token use and delegation. Use
+`endpoint_analyst` to select the reviewer independently of the worker’s
+`endpoint`. The optional `experiment` label distinguishes analysis jobs.
 
-| Input | Type | Default | Description |
-| ----- | ---- | ------- | ----------- |
-| `instructions` | text | | Instructions for the ChatAnalyst; defaults to the use case's `analyze.chat` or, failing that, the default criteria message (success, tool use, token usage, multi-agent patterns, follow the provenance) |
-| `experiment` | string | `Default` | Experiment tag for cross-repo bookkeeping; affects the job identity, the current analysis text does not embed it |
-| `endpoint_analyst` | select | | Hidden input; endpoint used by the `ChatAnalyst` itself. Its description claims it is forwarded to the `use_case` dep (fixpoint of `endpoint`), but job-digest evidence shows it does not change the dep's inputs: set `endpoint` as well when the inner run must use the same endpoint |
+The analyst can follow job provenance from the original sandbox. Its
+conversation is saved in `<job>.files/analysis.chat`.
 
-Behavior: load `ChatAnalyst`, allow it to follow the `use_case` job's
-links, feed it the analyst instructions, the `use_case` job's result file
-(the agent's final answer), and the sandbox and `main.chat` locations;
-return the analyst's assessment.
+## bundle
+Collect a run’s answer, log, selected files and optional analysis and return an array of file paths.
 
-Artifacts: the job result carries an `.md` extension (the assessment
-text); the analyst conversation is saved as `analysis.chat` relative to
-the process working directory at execution time (the FitAgent checkout
-when the task is invoked from it with `scout workflow task`).
+Supply `use_case` and `analyze` inputs. By default the task requests an
+analysis, which can incur inference costs. Enable `skip_analysis` to omit
+the review. The worker still runs unless Scout can reuse its Step.
 
-```bash
+The bundle holds `use_case.md`, `log.txt`, selected sandbox files under
+`files/` and, when available, `analyze.md` and `analysis.chat`. Explicit
+execution and analysis dependencies must refer to the same run. Inspect
+the files for sensitive content before sharing. For continuation use the
+[original sandbox](doc/user/ScenarioEvaluation.md#continue-a-project).
+
+## agent_ask
+Probe an agent with a supplied Scout chat and return its response as a chat.
+
+Choose a named `agent` or omit it for the default model. Supply `chat` in
+Scout chat-file format and optionally add `doctrine` as a system message.
+The agent uses its own starting instructions. The probe filters
+`agent`, `system` and `tool` roles from the messages it follows.
+
+On the default backend, tool calls can execute before the first response
+returns. Use a disposable working environment for agents that can write.
+
+## response_trial
+Check the response from `agent_ask` against an external JSON `rules` file and return a JSON report.
+
+Supply `chat` and optional `agent` and `doctrine` inputs as for `agent_ask`.
+The report uses the same `source`, `stop`, `matched`, `checks` and `calls`
+fields as `trial`. Its offsets refer to the probe result. Changing the
+rules lets you reassess the same response without asking a reviewer.
+
+## evaluate_agent
+Ask the FitAgent evaluator to grade an `agent_ask` response and return the evaluation as a chat.
+
+Supply the probe inputs and the path to a readable rubric file as
+`rubric`. The evaluator receives the assignment, the rubric and the probe
+response. It runs with its workflow detached. Use `response_trial` instead
+when call patterns alone determine the verdict.
+
+## transcript_trial
+Check a recorded Scout chat against a JSON rules file and return a report without inference.
+
+Supply a response-only chat file as `transcript` and a nonempty JSON array
+of checks as `rules`. Every recorded call in the file counts, including
+calls in examples or earlier turns. The result identifies the input file
+in `source` and reports `stop`, `matched`, `checks` and `calls`. The
+[worked example](doc/user/Trials.md#try-a-recorded-recovery) illustrates
+how an initial mistake and its correction appear together.
+
+# Development
+
+See the [developer guide](doc/developer/README.md) for staging, evaluation
+boundaries and test commands.

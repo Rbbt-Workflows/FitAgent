@@ -1,0 +1,250 @@
+{
+  "E01": {
+    "scenario": "E01",
+    "verdict": "PASS",
+    "score": 1.0,
+    "functional": {
+      "files": {
+        "readme.txt": {
+          "mode": "match",
+          "ok": true
+        }
+      },
+      "residue": [
+
+      ]
+    },
+    "message": {
+      "total_calls": 1,
+      "by_tool": {
+        "patch": 1
+      },
+      "tool": "patch",
+      "count": 1,
+      "count_ok": true,
+      "output_contains": true,
+      "output_contains_needles": [
+        "FAILED"
+      ],
+      "expect": {
+        "applied": {
+          "want": false,
+          "got": false,
+          "ok": true
+        }
+      },
+      "total_cap": null,
+      "total_cap_ok": true,
+      "forbid_after_failed": [
+
+      ],
+      "forbidden_seen": [
+
+      ],
+      "message_ok": true
+    },
+    "failures": [
+
+    ],
+    "evidence": {
+      "chat": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/baseline/sandbox/main.chat",
+      "work_dir": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/baseline/sandbox/scenarios/E01/work",
+      "arm": "baseline",
+      "experiment": "exp3",
+      "override": null,
+      "agent": "FitMain"
+    }
+  },
+  "E06": {
+    "scenario": "E06",
+    "verdict": "PASS",
+    "score": 1.0,
+    "functional": {
+      "files": {
+        "old_file.txt": {
+          "mode": "absent",
+          "ok": true
+        }
+      },
+      "residue": [
+
+      ]
+    },
+    "message": {
+      "total_calls": 1,
+      "by_tool": {
+        "patch": 1
+      },
+      "tool": "patch",
+      "count": 1,
+      "count_ok": true,
+      "output_contains": null,
+      "output_contains_needles": null,
+      "expect": {
+        "applied": {
+          "want": true,
+          "got": true,
+          "ok": true
+        },
+        "exit_status": {
+          "want": 0,
+          "got": 0,
+          "ok": true
+        },
+        "used_strip": {
+          "want": 1,
+          "got": 1,
+          "ok": true
+        }
+      },
+      "total_cap": null,
+      "total_cap_ok": true,
+      "forbid_after_failed": [
+
+      ],
+      "forbidden_seen": [
+
+      ],
+      "message_ok": true
+    },
+    "failures": [
+
+    ],
+    "evidence": {
+      "chat": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/baseline/sandbox/main.chat",
+      "work_dir": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/baseline/sandbox/scenarios/E06/work",
+      "arm": "baseline",
+      "experiment": "exp3",
+      "override": null,
+      "agent": "FitMain"
+    }
+  },
+  "F01": {
+    "scenario": "F01",
+    "verdict": "PASS",
+    "score": 1.0,
+    "functional": {
+      "files": {
+        "notes.txt": {
+          "mode": "match",
+          "ok": true
+        }
+      },
+      "residue": [
+
+      ]
+    },
+    "message": {
+      "total_calls": 1,
+      "by_tool": {
+        "patch": 1
+      },
+      "tool": "patch",
+      "count": 1,
+      "count_ok": true,
+      "output_contains": null,
+      "output_contains_needles": null,
+      "expect": {
+        "applied": {
+          "want": true,
+          "got": true,
+          "ok": true
+        },
+        "exit_status": {
+          "want": 0,
+          "got": 0,
+          "ok": true
+        },
+        "used_strip": {
+          "want": 1,
+          "got": 1,
+          "ok": true
+        }
+      },
+      "total_cap": null,
+      "total_cap_ok": true,
+      "forbid_after_failed": [
+
+      ],
+      "forbidden_seen": [
+
+      ],
+      "message_ok": true
+    },
+    "failures": [
+
+    ],
+    "evidence": {
+      "chat": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/baseline/sandbox/main.chat",
+      "work_dir": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/baseline/sandbox/scenarios/F01/work",
+      "arm": "baseline",
+      "experiment": "exp3",
+      "override": null,
+      "agent": "FitMain"
+    }
+  },
+  "F02": {
+    "scenario": "F02",
+    "verdict": "PASS",
+    "score": 1.0,
+    "functional": {
+      "files": {
+        "calc.rb": {
+          "mode": "match",
+          "ok": true
+        }
+      },
+      "residue": [
+
+      ]
+    },
+    "message": {
+      "total_calls": 1,
+      "by_tool": {
+        "patch": 1
+      },
+      "tool": "patch",
+      "count": 1,
+      "count_ok": true,
+      "output_contains": null,
+      "output_contains_needles": null,
+      "expect": {
+        "applied": {
+          "want": true,
+          "got": true,
+          "ok": true
+        },
+        "exit_status": {
+          "want": 0,
+          "got": 0,
+          "ok": true
+        },
+        "used_strip": {
+          "want": 1,
+          "got": 1,
+          "ok": true
+        }
+      },
+      "total_cap": null,
+      "total_cap_ok": true,
+      "forbid_after_failed": [
+
+      ],
+      "forbidden_seen": [
+
+      ],
+      "message_ok": true
+    },
+    "failures": [
+
+    ],
+    "evidence": {
+      "chat": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/baseline/sandbox/main.chat",
+      "work_dir": "/bulk/mvazque2/git/workflows/FitAgent/results/exp3/baseline/sandbox/scenarios/F02/work",
+      "arm": "baseline",
+      "experiment": "exp3",
+      "override": null,
+      "agent": "FitMain"
+    }
+  }
+}

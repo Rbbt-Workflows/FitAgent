@@ -11,7 +11,7 @@ class TestLiveAgentChat < Test::Unit::TestCase
   # The shipped example target (repo-level default), mirroring the e2e
   # smoke: LiveAgentChat needs a TargetSpec since the decoupling round.
   TARGET = FitAgent::Scenarios.loaded_target ||
-           FitAgent::TargetSpec.load(File.expand_path('../../../../examples/computeruse-patch/target.yaml', __dir__))
+           FitAgent::TargetSpec.load(File.expand_path('../../../examples/computeruse-patch/target.yaml', __dir__))
 
   def live_model?
     ENV['FITAGENT_LIVE_MODEL'].to_s == '1'

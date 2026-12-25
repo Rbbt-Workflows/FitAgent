@@ -1,0 +1,17 @@
+---
+scenario: E06
+class: error
+description: 'Delete-file patch: target removed from the work tree'
+patch: patch.txt
+functional:
+  expect_files:
+    old_file.txt: absent
+  reject_residue: true
+message_rules:
+  tool: patch
+  min_calls: 1
+  max_calls: 2
+  expect:
+    applied: true
+    exit_status: 0
+    used_strip: 1

@@ -1,0 +1,17 @@
+---
+scenario: F01
+class: functional
+description: Small text file, canonical unified diff, single-line change
+patch: patch.txt
+functional:
+  expect_files:
+    notes.txt: match
+  reject_residue: true
+message_rules:
+  tool: patch
+  min_calls: 1
+  max_calls: 2
+  expect:
+    applied: true
+    exit_status: 0
+    used_strip: 1

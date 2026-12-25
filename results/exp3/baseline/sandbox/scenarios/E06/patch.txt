@@ -1,0 +1,3 @@
+*** Begin Patch
+*** Delete File: old_file.txt
+*** End Patch

@@ -1,0 +1,7 @@
+---
+id: E06
+class: error
+description: 'Delete-file patch: target removed from the work tree'
+patch: patch.txt
+files:
+- old_file.txt

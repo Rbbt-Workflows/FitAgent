@@ -1,0 +1,6 @@
+#: :type=:list
+#Id	verdict	score	functional_ok	message_ok	failures	chat
+E01	PASS	1.0	true	true		/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/main.chat
+E06	PASS	1.0	true	true		/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/main.chat
+F01	PASS	1.0	true	true		/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/main.chat
+F02	PASS	1.0	true	true		/bulk/mvazque2/git/workflows/FitAgent/results/exp3/good/sandbox/main.chat

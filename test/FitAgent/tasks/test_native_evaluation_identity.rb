@@ -1,10 +1,10 @@
 # Run in a fresh process with the current Scout libraries installed. Constructs
 # jobs and their dependency graphs only; no agent inference or job execution.
-require 'minitest/autorun'
+require 'test/unit'
 require 'tmpdir'
 require 'fileutils'
 require_relative '../../../workflow'
-class TestNativeEvaluationIdentity < Minitest::Test
+class TestNativeEvaluationIdentity < Test::Unit::TestCase
   def test_distinct_analysis_inputs_and_run_reuse
     Dir.mktmpdir do |dir|
       scenario=File.join(dir,'scenario'); FileUtils.mkdir_p(scenario)
@@ -18,7 +18,7 @@ class TestNativeEvaluationIdentity < Minitest::Test
       b=FitAgent.job(:analyze,name,args.merge(evaluation:ev2))
       assert_equal run.path.to_s,a.step(:use_case).path.to_s
       assert_equal run.path.to_s,b.step(:use_case).path.to_s
-      refute_equal a.path.to_s,b.path.to_s
+      assert_not_equal a.path.to_s,b.path.to_s
       explicit=FitAgent.job(:analyze,'new-rubric',{'FitAgent#use_case'=>run,evaluation:ev2})
       assert_equal run.path.to_s,explicit.step(:use_case).path.to_s
       bundle=FitAgent.job(:bundle,name,args.merge(evaluation:ev1))

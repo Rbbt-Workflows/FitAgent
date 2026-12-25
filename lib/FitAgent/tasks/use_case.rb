@@ -1,4 +1,5 @@
 require 'shellwords'
+require 'digest/sha2'
 
 module FitAgent
   # Root-level evaluator files are never execution inputs. Keep rubrics next
@@ -15,14 +16,18 @@ module FitAgent
       raise ParameterException, "Move #{misplaced.join(', ')} outside the use-case directory and pass --evaluation to analyze/bundle. Evaluator material must not affect execution identity."
     end
   end
-  input :agents, :path, 'Path to agent definitions'
-  input :use_case, :path, 'Path to use case dir', nil, required: true
-  input :endpoint, :select, 'Endpoint for the working agent', nil, hidden: true
-  input :main_agent, :string, 'Main agent to run', 'MainAgent'
-  input :repo, :path, 'Optional target repository to stage inside the sandbox (copied or linked per repo_mode)', nil
-  input :repo_mode, :select, 'How to stage :repo (copy = isolated snapshot, link = shared, live, git = clone if repo or copy)', 'copy', hidden: 'true'
-  input :exclude, :array, 'Path patterns to exclude when staging :repo in copy mode', ['var', '.git', 'tmp']
-  task :use_case => :text do |agents,use_case,endpoint,main_agent,repo,repo_mode,exclude|
+  input :agents, :path, 'Suite directory containing one subdirectory per agent, copied into Agent/'
+  input :use_case, :path, 'Directory with main.chat and worker-visible files. Keep evaluation files outside', nil, required: true
+  input :endpoint, :select, 'Configured endpoint name for the worker process', nil, hidden: true
+  input :main_agent, :string, 'Worker agent name, default MainAgent', 'MainAgent'
+  input :repo, :path, 'Existing project directory to stage before copying the case files', nil
+  input :repo_mode, :select, 'Project staging mode. Use copy (default), git for a clone, or link for live writes', 'copy', hidden: 'true'
+  input :exclude, :array, 'Reserved input. Copy mode currently uses fixed exclusions', ['var', '.git', 'tmp']
+  input :inference_limit, :integer, 'Positive main-agent round limit. The final round can execute multiple tools', nil
+  task :use_case => :text do |agents,use_case,endpoint,main_agent,repo,repo_mode,exclude,inference_limit|
+    if inference_limit && inference_limit < 1
+      raise ParameterException, 'inference_limit must be positive'
+    end
 
     agents = Path.setup(agents.to_s).find if agents
 
@@ -168,13 +173,24 @@ default: :current
       }) do
         begin
           logfile = file('log.txt')
-          #io =CMD.cmd('scout-ai', "agent ask #{main_agent} -c main.chat -e #{endpoint} --log #{severity} -ck 'directory #{Scout.var.jobs.find(:current)} workflow_jobs,path /usr/bin/bwrap bwrap,continue true error' > #{self.tmp_path} 2> #{logfile}", pipe: true)
-          io =CMD.cmd('scout-ai', "agent ask #{main_agent} -c main.chat -e #{endpoint} --log #{severity} -ck 'path /usr/bin/bwrap bwrap,continue true error' > #{self.tmp_path} 2> #{logfile}", pipe: true)
+          # The CLI appends the response to main.chat. Keep prior examples
+          # and continuation history out of the evidence for this invocation.
+          prefix = File.file?('main.chat') ? File.binread('main.chat') : ''.b
+          set_info :prompt_bytes, prefix.bytesize
+          set_info :prompt_sha256, Digest::SHA256.hexdigest(prefix)
+
+          args = ['agent', 'ask', main_agent, '-c', 'main.chat']
+          args.concat(['-e', endpoint]) if endpoint
+          args.concat(['--inference_limit', inference_limit]) if inference_limit
+          args.concat(['--log', severity, '-ck', 'path /usr/bin/bwrap bwrap,continue true error'])
+          command = Shellwords.join(args.map(&:to_s))
+          command << " > #{Shellwords.escape(tmp_path.to_s)} 2> #{Shellwords.escape(logfile.to_s)}"
+          io = CMD.cmd('scout-ai', command, pipe: true)
 
           tail = CMD.cmd("tail -f '#{logfile}'", pipe: true)
           Open.consume_stream(tail, true, STDERR, false)
         ensure
-          io.join
+          io&.join
         end
         nil
       end
@@ -184,9 +200,9 @@ default: :current
 
 
   dep :use_case
-  input :instructions, :text, "Explicit instructions for the ChatAnalyst; override evaluation file"
-  input :evaluation, :file, "Evaluator chat outside the use-case directory", nil
-  input :experiment, :string, "Experiment tag recorded in the report header for cross-repo bookkeeping", "Default"
+  input :instructions, :text, "Nonblank review instructions take priority over the evaluation file"
+  input :evaluation, :file, "External Scout chat file for ChatAnalyst. Omit for built-in criteria", nil
+  input :experiment, :string, "Label distinguishing analysis jobs with the same execution", "Default"
   input :endpoint_analyst, :select, 'Endpoint used only by ChatAnalyst', :default, hidden: true
   extension :md
   task :analyze => :text do |instructions,evaluation,experiment,endpoint_analyst|
@@ -235,7 +251,7 @@ Treat the completed execution as evidence: do not modify it. Return your assessm
 
   export :use_case, :analyze
 
-  input :skip_analysis, :boolean, 'Do not run the analysis step, just bundle the use_case'
+  input :skip_analysis, :boolean, 'Omit the analyst review. The underlying worker run is still required'
   dep :use_case
   dep :analyze do |jobname,options,dependencies|
     unless options[:skip_analysis]

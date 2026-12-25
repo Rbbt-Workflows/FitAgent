@@ -1,0 +1,17 @@
+---
+scenario: F02
+class: functional
+description: Small ruby file, ChatGPT-style block, multi-line rename
+patch: patch.txt
+functional:
+  expect_files:
+    calc.rb: match
+  reject_residue: true
+message_rules:
+  tool: patch
+  min_calls: 1
+  max_calls: 2
+  expect:
+    applied: true
+    exit_status: 0
+    used_strip: 1

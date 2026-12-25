@@ -1,0 +1,7 @@
+function_call: {"id":"a","name":"path_write","arguments":{"kind":"entity_property","path":"Item/label","location":"project","intent":"Place draft"}}
+function_call_output: {"id":"a","content":"{\"exception\":\"Wrong location\"}"}
+function_call: {"id":"b","name":"path_write","arguments":{"kind":"entity_property","path":"Item/label","location":"tmp","intent":"Correct the location"}}
+function_call_output: {"id":"b","content":"stored"}
+function_call: {"id":"c","name":"path_validate","arguments":{"kind":"entity_property","path":"Item/label","location":"tmp"}}
+function_call_output: {"id":"c","content":"validated"}
+assistant: Draft validated.

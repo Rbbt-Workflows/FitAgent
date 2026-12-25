@@ -4,7 +4,8 @@ require 'fileutils'
 require 'json'
 require 'stringio'
 
-Workflow.require_workflow File.expand_path('../../../../workflow.rb', __FILE__)
+require_relative '../../../workflow'
+require 'FitAgent/tasks/other' # Historical tasks are opt-in for these tests.
 
 # Smoke tests for the deterministic FitAgent tasks `catalogue` and `score`
 # (research/07 §2 steps 1-4, no inference anywhere in these paths).

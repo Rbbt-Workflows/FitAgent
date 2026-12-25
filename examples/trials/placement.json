@@ -1,0 +1,7 @@
+[
+  {"first":{"tool":"path_write","arguments":{"kind":"entity_property","location":"tmp"}}},
+  {"every":{"tool":"path_write","present":["intent"]}},
+  {"before":[{"tool":"path_write"},{"tool":"path_validate"}]},
+  {"require":{"tool":"path_validate","status":"ok"}},
+  {"forbid":{"tool":"bash"}}
+]

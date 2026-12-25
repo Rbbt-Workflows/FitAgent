@@ -4,7 +4,7 @@ require 'fileutils'
 require 'json'
 require 'stringio'
 
-Workflow.require_workflow File.expand_path('../../../../workflow.rb', __FILE__)
+require_relative '../../../workflow'
 
 # Tests for the deterministic evolution-loop core (research/07 §2 steps 4-7):
 # stop rules, proposal validation with bounded repairs, and the generation

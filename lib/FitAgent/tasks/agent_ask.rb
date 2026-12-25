@@ -1,6 +1,6 @@
 module FitAgent
-  input :agent, :string, "Agent name or 'none'", nil
-  input :doctrine, :text, "Additional doctrine, incorporated as a system role message", nil
+  input :agent, :string, "Agent name to resolve in Scout. Omit for the default model", nil
+  input :doctrine, :text, "Additional system instructions for this response probe", nil
   chat_task :agent_ask do 
     agent_name, doctrine = self.recursive_inputs.values_at :agent, :doctrine
     agent = nil if agent_name == 'none'
@@ -11,7 +11,7 @@ module FitAgent
   end
 
   dep :agent_ask
-  input :rubric, :text, 'File path to the rubric', nil, required: true
+  input :rubric, :text, 'Path to the rubric file attached to the evaluator chat', nil, required: true
   chat_task :evaluate_agent do
     agent = self.agent 'FitAgent'
     agent.workflow = nil

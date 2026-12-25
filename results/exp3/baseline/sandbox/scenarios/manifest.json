@@ -1,0 +1,29 @@
+{
+  "set": "/tmp/fitagent-runner-17982123832324264-975871/scenarios",
+  "name": "scenarios",
+  "version": "patch-v2",
+  "seed": "fitagent-v1",
+  "scenarios": [
+    {
+      "id": "E01",
+      "class": "error",
+      "digest": "6c0c8a4f90097c59eafdd08b4d40163c"
+    },
+    {
+      "id": "E06",
+      "class": "error",
+      "digest": "7fe19c2b6d9ab8fb81345d2526c92f01"
+    },
+    {
+      "id": "F01",
+      "class": "functional",
+      "digest": "e9a95a8b4b49a2e5e84c9377eedf9e3d"
+    },
+    {
+      "id": "F02",
+      "class": "functional",
+      "digest": "3062228bcf1a0657ea48cf98d8d40598"
+    }
+  ],
+  "set_digest": "1a99145e74100c71ce9f842163a2ea76"
+}
