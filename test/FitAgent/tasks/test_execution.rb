@@ -3,6 +3,25 @@ require 'tmpdir'
 require_relative '../../../workflow'
 
 class TestExecution < Test::Unit::TestCase
+  def test_unacknowledged_failure_propagates
+    failed = Struct.new(:error?, :exception, :info)
+    [failed.new(true, RuntimeError.new('unexpected'), {failure: {}}),
+     failed.new(true, ScoutException.new('unrecorded'), {})].each do |run|
+      error = assert_raise(run.exception.class) { FitAgent::Execution.failure(run) }
+      assert_same run.exception, error
+    end
+  end
+
+  def test_review_refuses_linked_parent
+    Dir.mktmpdir do |dir|
+      root = Path.setup(dir)
+      root['private/log'].write 'private'
+      Open.ln_s root.private, root.linked
+      assert_raise(ArgumentError) { FitAgent::Review.copy(root, root.review, 'linked/log') }
+      assert_false root.review.exists?
+    end
+  end
+
   def test_preparation_failure_is_unassessed
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, 'analysis.chat'), 'private')

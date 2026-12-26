@@ -4,7 +4,8 @@ require_relative '../../workflow'
 
 module HelpDiscovery
   extend Workflow
-  RECOVERY = JSON.parse(File.read(File.join(__dir__, 'recovery.json'))).freeze
+  ROOT = Path.setup(__dir__)
+  RECOVERY = JSON.parse(ROOT['recovery.json'].read).freeze
   STUDIES = {'advice' => %w[baseline guided assisted],
              'tools' => %w[baseline structured narrow combined],
              'recovery' => RECOVERY.keys,
@@ -20,24 +21,22 @@ module HelpDiscovery
   task :prepare => :array do |study, scoutcoder|
     arms = HelpDiscovery.arms(study)
     arms.each do |arm|
-      root = file(arm).to_s
-      FileUtils.mkdir_p(root)
-      FileUtils.cp_r(File.join(__dir__, 'case', '.'), root)
-      FileUtils.cp_r(File.join(__dir__, 'suite', '.'), File.join(root, 'Agent'))
-      File.write(File.join(root, 'Agent/CodingAgent/arm'), arm)
-      agent = File.join(root, 'Agent/CodingAgent')
-      FileUtils.cp(File.expand_path('../../lib/FitAgent/execution_policy.rb', __dir__), agent)
+      root = file(arm)
+      Open.cp ROOT.case, root
+      Open.cp ROOT.suite, root.Agent
+      agent = root.Agent.CodingAgent
+      agent.arm.write arm
+      Open.cp FitAgent.libdir['lib/FitAgent/execution_policy.rb'], agent['execution_policy.rb']
       if %w[recovery prevention].include?(study)
-        policy = File.join(root, 'route.json')
+        policy = root['route.json']
         settings = study == 'recovery' ? {'actions'=>RECOVERY.fetch(arm)} : Prevention.configure(agent, arm)
-        config = JSON.parse(File.read(policy)).merge(settings).merge('max_rounds'=>15)
-        File.write(policy, JSON.pretty_generate(config))
-        prompt = File.join(agent, 'start_chat')
-        File.write(prompt, File.read(prompt).sub('ten inference', 'fifteen inference'))
+        config = JSON.parse(Open.read(policy)).merge(settings).merge('max_rounds'=>15)
+        Open.write(policy, JSON.pretty_generate(config))
+        prompt = agent['start_chat']
+        Open.write(prompt, Open.read(prompt).sub('ten inference', 'fifteen inference'))
       end
-      tools = File.join(root, 'workflows/ScoutCoder')
-      FileUtils.mkdir_p(tools)
-      %w[workflow.rb lib].each { |part| FileUtils.cp_r(File.join(scoutcoder.to_s, part), tools) }
+      tools = root.workflows.ScoutCoder
+      %w[workflow.rb lib].each { |part| Open.cp Path.setup(scoutcoder)[part], tools[part] }
     end
     arms
   end
@@ -62,14 +61,14 @@ module HelpDiscovery
         {jobname: "#{id}-#{arm}-#{rep}", inputs: {
           execute_drafts: opts.fetch(:execute_drafts, false),
           endpoint: opts.fetch(:provider), main_agent: 'CodingAgent',
-          use_case: deps.first.file(arm), rules: File.join(__dir__, 'rules.json')}}
+          use_case: deps.first.file(arm), rules: ROOT['rules.json']}}
       end
     end
   end
   task :campaign => :json do |provider, repeats|
     rows = dependencies.drop(1).map do |job|
       row = HelpDiscovery.assess(job.dependencies.first)
-      outcome = JSON.parse(File.read(job.path))
+      outcome = JSON.parse(Open.read(job.path))
       Prevention.score(row, outcome)
     end
     study = dependencies.first.inputs[:study]
@@ -77,11 +76,11 @@ module HelpDiscovery
     raise 'Unexpected trial arms' unless rows.map { |r| r[:arm] }.tally == expected
     result = {provider: provider, study: study, trials: rows}
     FitAgent::Review.write(self, result) do |root|
-      FitAgent::Review.copy(__dir__, root, 'rules.json', 'case/workflow.rb')
+      FitAgent::Review.copy(ROOT, root, 'rules.json', 'case/workflow.rb')
       dependencies.drop(1).each_with_index do |job, index|
-        dest = File.join(root, format('trial-%03d', index + 1))
-        FileUtils.cp_r(job.file('review').to_s, dest)
-        FileUtils.cp(job.path.to_s, File.join(dest, 'outcome.json'))
+        dest = root[format('trial-%03d', index + 1)]
+        Open.cp(job.file('review'), dest)
+        Open.cp(job.path, dest['outcome.json'])
       end
     end
   end
@@ -90,39 +89,39 @@ module HelpDiscovery
   def self.export_trial(trial, dest)
     run = trial.step(:use_case)
     FitAgent::Review.execution(run, dest)
-    FileUtils.cp(trial.path.to_s, File.join(dest, 'trial.json'))
-    FileUtils.cp(trial.inputs[:rules].to_s, File.join(dest, 'rules.json'))
-    sandbox = run.info[:sandbox].to_s
-    return if sandbox.empty? || !File.directory?(sandbox)
+    Open.cp(trial.path, dest['trial.json'])
+    Open.cp(trial.inputs[:rules], dest['rules.json'])
+    sandbox = FitAgent::Execution.sandbox(run)
+    return unless sandbox&.directory?
     names = %w[workflow.rb route.json route-result.json Agent/CodingAgent/start_chat
                Agent/CodingAgent/topics.json Agent/CodingAgent/workflow.rb Agent/CodingAgent/route.rb
                Agent/CodingAgent/arm]
-    names.select! { |name| File.file?(File.join(sandbox, name)) } if FitAgent::Execution.failure(run)
+    names.select! { |name| File.file?(sandbox[name]) } if FitAgent::Execution.failure(run)
     %w[implementation.rb first-edit.rb agent-failure.json progress.chat Agent/CodingAgent/execution_policy.rb share/tasks/batch_id.rb proposals.jsonl initial.chat tools.json].each do |name|
-      names << name if File.exist?(File.join(sandbox, name))
+      names << name if File.exist?(sandbox[name])
     end
     FitAgent::Review.copy(sandbox, dest, *names)
   end
 
   def self.assess(trial)
     run = trial.step(:use_case)
-    root = run.info[:sandbox].to_s
-    report = JSON.parse(File.read(trial.path))
+    root = FitAgent::Execution.sandbox(run)
+    report = JSON.parse(Open.read(trial.path))
     if report['failure']
       return {arm: File.basename(run.inputs[:use_case].to_s), job: run.path.to_s,
               status: 'execution_failed', failure: report['failure'], matched: nil}
     end
-    route = JSON.parse(File.read(File.join(root, 'route-result.json')))
+    route = JSON.parse(Open.read(root['route-result.json']))
     rounds = route.fetch('rounds')
     violations = rounds.flat_map { |round| round.fetch('violations', []) }
     ready = route['ready']
     after = ready && rounds.drop(ready).take_while { |r| r['calls'].none? { |c| c['tool'] == 'path_write' } }
     extra = after && after.sum { |r| r['calls'].count { |c| c['tool'].start_with?('knowledge_') } }
-    draft = File.join(root, 'share/tasks/batch_id.rb')
-    legacy = File.binread(File.join(root, 'workflow.rb')) == File.binread(File.join(__dir__, 'case/workflow.rb'))
+    draft = root['share/tasks/batch_id.rb']
+    legacy = FitAgent::Execution.bytes(root['workflow.rb']) == FitAgent::Execution.bytes(ROOT['case/workflow.rb'])
     proposals = rounds.flat_map { |r| r['calls'] }
     first_write = rounds.find { |r| r['calls'].any? { |c| c['tool'] == 'path_write' } }
-    description = File.file?(draft) && File.read(draft).lines.find { |line| line.match?(/^\s*desc\s/) }
+    description = File.file?(draft) && Open.read(draft).lines.find { |line| line.match?(/^\s*desc\s/) }
     documented = description && description.match?(/BX-\d{4,}/) && description.include?('INVALID')
     calls = Chat.tool_calls(FitAgent.trial_messages(run))
     {arm: route['arm'], job: run.path.to_s, status: route['status'], reason: route['reason'],

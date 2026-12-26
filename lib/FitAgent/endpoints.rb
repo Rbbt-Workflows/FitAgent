@@ -28,27 +28,27 @@ module FitAgent
     end
 
     def directory(root)
-      etc = File.join(root.to_s, 'etc')
+      etc = Path.setup(root).etc
       raise ParameterException, 'Refusing a symlinked sandbox etc directory' if File.symlink?(etc)
-      File.join(etc, 'AI')
+      etc.AI
     end
 
     def stage(root, selected, source: Scout.etc.AI)
       dest = directory(root)
       raise ParameterException, 'Refusing a symlinked sandbox etc/AI' if File.symlink?(dest)
       # A retry or a copied project may contain an outdated credential set.
-      FileUtils.rm_rf(dest)
+      Open.rm_rf(dest)
       FileUtils.mkdir_p(dest, mode: 0700)
       copied = injected = 0
       selected.each do |name|
-        path = source[name].find_with_extension(:yaml).to_s
+        path = source[name].find_with_extension(:yaml)
         next unless File.file?(path) # An offline backend may need no file.
-        body = File.read(path)
+        body = path.read
         key = ENV[key_name(name)]
         if key && !key.empty? && body.sub!(/^key[ \t]*:[ \t]*[^\n]*/) { "key: #{JSON.generate(key)}" }
           injected += 1
         end
-        target = File.join(dest, File.basename(path))
+        target = dest[path.basename]
         next if File.exist?(target)
         File.open(target, File::WRONLY | File::CREAT | File::EXCL, 0600) { |out| out.write(body) }
         copied += 1

@@ -59,6 +59,8 @@ Choose `use_case` when you need project staging.
 
 ## Staging a project
 
+Omit `repo` for a fresh sandbox. An explicit project must resolve to a directory. A missing project fails during preparation.
+
 - `copy` stages a copy with rsync. The fixed exclusions include `.git`,
   `tmp`, `etc/AI`, `main.chat.files` and root evaluator chats. The declared
   `exclude` input currently has no effect.

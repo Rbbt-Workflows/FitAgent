@@ -108,11 +108,11 @@ module CodingAgent
         @seen |= [args['topic']]
       when 'path_write'
         check(body['written'] == true, 'write failed')
-        File.write('implementation.rb', args.fetch('content'))
+        Open.write('implementation.rb', args.fetch('content'))
       when 'path_edit'
         check(body['changed'] == true, 'edit failed')
         if @policy['editing'] && @steps.fetch(@index).fetch('tool') == 'path_edit'
-          File.write('first-edit.rb', body.fetch('content'))
+          Open.write('first-edit.rb', body.fetch('content'))
         end
       when 'path_validate'
         unless body['ok'] == true
@@ -162,7 +162,7 @@ module CodingAgent
       # Preserve even denied calls without placing them in executed chat history.
       proposed = response.reject { |message| message[:role].to_s == 'function_call_output' }
       entry = {round: event[:round], response: proposed}
-      File.open('proposals.jsonl', 'a') { |io| io.puts JSON.generate(entry) } if @recording
+      Open.write('proposals.jsonl', JSON.generate(entry) + "\n", mode: 'a') if @recording
       originals = response.filter_map do |message|
         next unless message[:role].to_s == 'function_call'
         call = JSON.parse(message[:content])
@@ -187,12 +187,12 @@ module CodingAgent
     def run(history, arm, &inference)
       offset = history.size
       @recording = true
-      File.write('proposals.jsonl', '')
+      Open.write('proposals.jsonl', '')
       @policy.fetch('max_rounds').times do |index|
         advise(history, arm)
         event = {round: index + 1, phase: @phase, calls: []}
         @rounds << event
-        File.write('progress.chat', Chat.print(history))
+        Open.write('progress.chat', Chat.print(history))
         calls, originals = proposal(history, event, &inference)
         messages = LLM.process_calls(@tools, calls, history_calls: originals)
         event[:dispatched] = true
@@ -220,8 +220,8 @@ module CodingAgent
     def finish(history, offset, arm, status, reason = nil)
       record = {arm: arm, status: status, reason: reason, ready: @ready,
                 advice_round: @advised, topics: @seen, rounds: @rounds}
-      File.write('route-result.json', JSON.pretty_generate(record))
-      File.unlink('progress.chat') if File.file?('progress.chat')
+      Open.write('route-result.json', JSON.pretty_generate(record))
+      Open.rm('progress.chat')
       history.drop(offset) + [{role: :assistant, content: record.except(:rounds).to_json}]
     end
   end

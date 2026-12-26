@@ -64,9 +64,6 @@ Rules of thumb:
 - Keys are never expected in the target repo: set
   `SCOUT_AI_<NAME>_KEY` in the environment; it is materialized into the
   per-run sandbox.
-- The fit-era tasks (`compare`, `evolve`, `catalogue`, `override`,
-  `score`, `run_arms`, `fit`) are deactivated (unrequired in
-  `workflow.rb`); do not call them.
 
 ## Common mistakes
 

@@ -1,10 +1,39 @@
 require 'json'
 require 'find'
-require 'fileutils'
+require 'digest/sha2'
 
 module FitAgent
   module Execution
     module_function
+
+    def sandbox(run)
+      # A transferred Step can have a different files_dir on this host.
+      name = run.info[:sandbox_name]
+      name ? run.file(name) : Path.setup(run.info[:sandbox])
+    end
+
+    # Offsets and digests refer to the bytes the CLI appends to.
+    def bytes(path)
+      Open.read(path, mode: 'rb', nofix: true, noz: true)
+    end
+
+    def mark_prompt(step, chat)
+      prefix = File.file?(chat) ? bytes(chat) : ''.b
+      step.set_info :prompt_bytes, prefix.bytesize
+      step.set_info :prompt_sha256, Digest::SHA256.hexdigest(prefix)
+    end
+
+    def response(run, partial: false)
+      size = run.info[:prompt_bytes]
+      chat = sandbox(run)&.join('main.chat')
+      return [] if partial && !(size && chat && File.file?(chat))
+      raise ParameterException, 'Execution lacks a prompt boundary. Use transcript_trial on the response only.' unless size
+      text = bytes(chat)
+      unless Digest::SHA256.hexdigest(text.byteslice(0, size)) == run.info[:prompt_sha256]
+        raise ParameterException, 'The original chat prefix changed'
+      end
+      Chat.parse(text.byteslice(size..).force_encoding('UTF-8'))
+    end
 
     # Only failures acknowledged by use_case are experimental observations.
     def failure(run)
@@ -19,10 +48,10 @@ module FitAgent
                  backtrace: error.backtrace, job: step.path.to_s}
       # A subprocess can supply more precise attribution than its exit code.
       if phase == :worker
-        path = File.join(step.info[:sandbox], 'agent-failure.json')
+        path = sandbox(step)['agent-failure.json']
         if File.file?(path) && !File.symlink?(path) && File.mtime(path).to_f >= step.info[:worker_started_at]
           begin
-            details[:worker] = JSON.parse(File.read(path, 65536).scrub)
+            details[:worker] = JSON.parse(Open.open(path) { |io| io.read(65536).to_s.scrub })
           rescue JSON::ParserError
             details[:worker_notice] = 'Invalid or truncated agent-failure.json'
           end
@@ -35,19 +64,18 @@ module FitAgent
     def evidence(run, directory)
       record = failure(run)
       return unless record
-      FileUtils.mkdir_p(directory)
-      File.write(File.join(directory, 'failure.json'), JSON.pretty_generate(record))
+      directory['failure.json'].write JSON.pretty_generate(record)
       %w[log.txt partial.txt].each do |name|
-        source = run.file(name).to_s
-        FileUtils.cp(source, File.join(directory, name)) if File.file?(source) && !File.symlink?(source)
+        source = run.file(name)
+        Open.cp(source, directory[name]) if File.file?(source) && !File.symlink?(source)
       end
     end
 
     def partial_work?(run)
       return true if File.size?(run.file('partial.txt'))
-      each_output(run) do |_, name|
+      each_output(run) do |path, name|
         if name == 'main.chat'
-          return true if File.size(File.join(run.info[:sandbox], name)) > run.info[:prompt_bytes].to_i
+          return true if Open.size(path) > run.info[:prompt_bytes].to_i
         elsif !name.start_with?('var/', 'etc/') && name != 'agent-failure.json'
           return true
         end
@@ -56,7 +84,7 @@ module FitAgent
     end
 
     def each_output(run)
-      base = run.info[:sandbox]
+      base = sandbox(run)
       return unless base && File.directory?(base)
       root = File.realpath(base)
       started = run.info[:worker_started_at]
@@ -73,9 +101,7 @@ module FitAgent
 
     def collect(run, target)
       each_output(run) do |path, relative|
-        dest = File.join(target.to_s, relative)
-        FileUtils.mkdir_p(File.dirname(dest))
-        FileUtils.cp(path, dest)
+        Open.cp path, target[relative]
       end
     end
   end

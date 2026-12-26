@@ -18,10 +18,11 @@ module CodingAgent
     owner
   end
 
-  ARM = File.read(File.join(__dir__, 'arm')).strip
-  POLICY = JSON.parse(File.read(File.join(__dir__, '../../route.json'))).freeze
+  ROOT = Path.setup(__dir__)
+  ARM = ROOT.arm.read.strip
+  POLICY = JSON.parse(ROOT.dirname.dirname['route.json'].read).freeze
   RECOVERY = POLICY.key?('actions')
-  TOPICS = JSON.parse(File.read(File.join(__dir__, 'topics.json'))).freeze
+  TOPICS = JSON.parse(ROOT['topics.json'].read).freeze
   PATH_TOOLS = %w[path_kinds path_read path_write path_edit path_validate].freeze
 
   desc 'Search local help by question or keywords. Use * for the full index. Returns IDs and titles only.'
@@ -85,9 +86,9 @@ module CodingAgent
     # Resolve explicitly so automatic workflow and Path tools cannot expand the roster.
     history.reject! { |m| %w[tool path_kind introduce association kb mcp socialize attachments].include?(m[:role].to_s) }
     tools = CodingAgent.roster
-    File.write('initial.chat', Chat.print(history))
-    File.write('tools.json', JSON.pretty_generate(tools.transform_values(&:last)))
-    route = HelpRoute.new(JSON.parse(File.read('route.json')), tools)
+    Open.write('initial.chat', Chat.print(history))
+    Open.write('tools.json', JSON.pretty_generate(tools.transform_values(&:last)))
+    route = HelpRoute.new(JSON.parse(Open.read('route.json')), tools)
     phase = 'harness'
     route.run(history, ARM) do |pending, prompt|
       phase = 'inference'
@@ -97,7 +98,7 @@ module CodingAgent
       response
     end
   rescue StandardError => error
-    File.write('agent-failure.json', JSON.generate(phase: phase, class: error.class.name,
+    Open.write('agent-failure.json', JSON.generate(phase: phase, class: error.class.name,
                                                   message: error.message, backtrace: error.backtrace))
     raise
   end

@@ -5,6 +5,20 @@ require 'tmpdir'
 require 'fileutils'
 require_relative '../../../workflow'
 class TestNativeEvaluationIdentity < Test::Unit::TestCase
+  def test_rubric_is_a_file_and_only_changes_the_evaluator
+    Dir.mktmpdir do |dir|
+      jobs = %w[accuracy efficiency].map do |name|
+        rubric = Path.setup(dir)[name]
+        rubric.write "Assess #{name}"
+        job = FitAgent.job(:evaluate_agent, 'probe', chat: 'user: test', rubric: rubric.to_s)
+        assert_equal rubric, job.inputs[:rubric]
+        job
+      end
+      assert_not_equal jobs.first.path, jobs.last.path
+      assert_equal jobs.first.step(:agent_ask).path, jobs.last.step(:agent_ask).path
+    end
+  end
+
   def test_distinct_analysis_inputs_and_run_reuse
     Dir.mktmpdir do |dir|
       scenario=File.join(dir,'scenario'); FileUtils.mkdir_p(scenario)

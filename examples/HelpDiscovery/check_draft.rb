@@ -36,4 +36,4 @@ else
   end
 end
 result[:functional] = !!(result[:exported] && result[:signature] && result[:cases].all? { |c| c[:passed] })
-File.write('checks.json', JSON.generate(result))
+Open.write('checks.json', JSON.generate(result))

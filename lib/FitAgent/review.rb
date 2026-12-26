@@ -1,4 +1,3 @@
-require 'fileutils'
 require 'json'
 
 module FitAgent
@@ -8,42 +7,43 @@ module FitAgent
     module_function
 
     def write(step, result)
-      root = step.file('review').to_s
-      FileUtils.mkdir_p(root)
+      root = step.file('review')
+      Open.mkdir root
       yield root
       result
     end
 
-    def copy(root, dest, *names)
-      base = File.realpath(root.to_s)
-      names.each do |name|
-        source = File.join(base, name)
-        unless File.realpath(source) == source && File.file?(source)
-          raise ArgumentError, "Expected regular review file: #{name}"
-        end
-        target = File.join(dest, name)
-        FileUtils.mkdir_p(File.dirname(target))
-        FileUtils.cp(source, target)
+    # A worker may have replaced an evidence file or its parent with a link.
+    def regular_file(root, name)
+      source = Path.setup(File.realpath(root))[name]
+      unless File.file?(source) && File.realpath(source) == source
+        raise ArgumentError, "Expected regular review file: #{name}"
       end
+      source
+    end
+
+    def copy(root, dest, *names)
+      names.each { |name| Open.cp regular_file(root, name), dest[name] }
     end
 
     def execution(run, dest)
+      sandbox = Execution.sandbox(run)
       if Execution.failure(run)
         Execution.evidence(run, dest)
-        return unless run.info[:sandbox] && File.file?(File.join(run.info[:sandbox], 'main.chat'))
+        return unless sandbox && File.file?(sandbox['main.chat'])
       end
-      copy(run.info[:sandbox], dest, 'main.chat')
+      copy(sandbox, dest, 'main.chat')
       boundary = run.info.slice(:prompt_bytes, :prompt_sha256)
-      File.write(File.join(dest, 'boundary.json'), JSON.pretty_generate(boundary))
+      dest['boundary.json'].write JSON.pretty_generate(boundary)
     end
 
     def trial(step, report, rules, run: nil, transcript: nil)
       write(step, report) do |root|
-        FileUtils.cp(rules.to_s, File.join(root, 'rules.json'))
+        Open.cp rules, root['rules.json']
         if run
           execution(run, root)
         else
-          FileUtils.cp(transcript.to_s, File.join(root, 'main.chat'))
+          Open.cp transcript, root['main.chat']
         end
       end
     end

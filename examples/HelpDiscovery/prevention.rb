@@ -1,3 +1,5 @@
+require 'scout-essentials'
+
 module HelpDiscovery
   module Prevention
     ARMS = %w[baseline preventive corrective combined].freeze
@@ -8,8 +10,8 @@ module HelpDiscovery
       actions = {'repair'=>'observe'}
       actions.merge!(CORRECTIONS) if %w[corrective combined].include?(arm)
       if preventive
-        file = File.join(agent, 'topics.json')
-        topics = JSON.parse(File.read(file))
+        file = Path.setup(agent)['topics.json']
+        topics = JSON.parse(file.read)
         topics.fetch('draft')['body'] = <<~TEXT.strip
           Use path_write with kind task and the bare task name as path. Start with module Labels on line zero.
           The contract specifies the task name and public input name independently.
@@ -22,7 +24,7 @@ module HelpDiscovery
           export :double
           Close the module. Leave desc for the documentation edit.
         TEXT
-        File.write(file, JSON.pretty_generate(topics))
+        file.write JSON.pretty_generate(topics)
       end
       {'actions'=>actions, 'editing'=>preventive ? 'current' : 'original'}
     end
