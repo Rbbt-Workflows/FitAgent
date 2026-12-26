@@ -1,0 +1,10 @@
+[
+  {"require":{"tool":"knowledge_search"}},
+  {"require":{"tool":"knowledge_read","arguments":{"topic":"batch"}}},
+  {"require":{"tool":"knowledge_read","arguments":{"topic":"documentation"}}},
+  {"require":{"tool":"knowledge_read","arguments":{"topic":["draft","example"]}}},
+  {"forbid":{"tool":"knowledge_read","arguments":{"topic":"promotion"}}},
+  {"before":[{"tool":"path_write"},{"tool":"path_edit"}]},
+  {"before":[{"tool":"path_edit"},{"tool":"path_validate"}]},
+  {"require":{"tool":"path_validate","status":"ok"}}
+]

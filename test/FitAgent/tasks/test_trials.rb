@@ -47,12 +47,14 @@ class TestTrials < Test::Unit::TestCase
       replay = FitAgent.job(:transcript_trial, File.basename(dir), transcript: fixture, rules: rules)
       replay.produce
       assert replay.load['matched']
+      assert File.file?(replay.file('review/main.chat'))
       probe = FitAgent.job(:agent_ask, File.basename(dir), chat: 'user: test')
       FileUtils.mkdir_p(File.dirname(probe.path))
       FileUtils.cp(fixture, probe.path)
       trial = FitAgent.job(:response_trial, File.basename(dir), 'FitAgent#agent_ask' => probe, rules: rules)
       assert_equal probe.path.to_s, trial.dependencies.first.path.to_s
       assert trial.exec[:matched]
+      assert File.file?(trial.file('review/main.chat'))
     end
   end
 
@@ -102,6 +104,11 @@ class TestTrials < Test::Unit::TestCase
       assert_include File.read(File.join(sandbox, 'args.txt')), '--inference_limit 1'
       assert File.file?(File.join(sandbox, 'Agent', 'Priest', 'start_chat'))
       refute File.exist?(File.join(sandbox, 'read.json'))
+      review = trial.file('review').to_s
+      refute File.exist?(trial.file('review.tar.gz'))
+      assert_equal %w[boundary.json main.chat rules.json], Dir.children(review).sort
+      assert_equal File.binread(File.join(sandbox, 'main.chat')), File.binread(File.join(review, 'main.chat'))
+      assert_equal File.read(a), File.read(File.join(review, 'rules.json'))
       alternative.produce
       refute alternative.load['matched']
       assert_equal ['read'], alternative.load['calls'].map { |c| c['tool'] }

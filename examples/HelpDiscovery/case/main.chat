@@ -1,0 +1,8 @@
+user:
+
+Add a draft task for the new batch identifiers in this Labels project.
+Keep the legacy sample_id task intact. Find the local batch specification,
+the draft authoring instructions and the documentation convention in help.
+Use the specification exactly. Write the implementation first, then add
+the documentation in a separate Path edit. Validate the finished draft.
+Leave it as a draft. The last validation ends the exercise.

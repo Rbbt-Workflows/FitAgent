@@ -127,7 +127,8 @@ class TestRunner < Test::Unit::TestCase
                        scenarios_dir: @base['scenarios'].find,
                        arms_dir: @base['arms'].find,
                        agent: 'FitMain')
-    job.produce
+    # The historical runner writes results relative to its working directory.
+    Dir.chdir(@base.find) { job.produce }
     assert job.done?
     res = JSON.parse(Open.read(job.path))
     assert_equal %w[baseline good], res.keys.sort

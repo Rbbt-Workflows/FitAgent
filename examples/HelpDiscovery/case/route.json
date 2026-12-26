@@ -1,0 +1,12 @@
+{
+  "max_rounds": 10,
+  "target": "batch_id",
+  "required": ["batch", "documentation"],
+  "one_of": [["draft", "example"]],
+  "optional": ["addresses", "promotion"],
+  "steps": [
+    {"phase": "discover", "tool": "path_write"},
+    {"phase": "document", "tool": "path_edit"},
+    {"phase": "validate", "tool": "path_validate"}
+  ]
+}

@@ -1,7 +1,18 @@
-FitAgent=/$PWD filter="*.rb *.rake Rakefile *.rdoc *.R *.sh *.js *.haml *.sass *.txt *.conf *.slim *.haml" {
+FitAgent=/$PWD filter="*.rb *.md *.rake Rakefile *.rdoc *.R *.sh *.js *.haml *.sass *.txt *.conf *.slim *.haml" {
  workflow.rb
  start_chat
  README.md
+ doc=doc{
+  user=user{
+   README.md
+   ScenarioEvaluation.md
+   Trials.md
+  }
+  developer=developer{
+   README.md
+   ScenarioEvaluation.md
+  }
+ }
  chats=chats filter="*"{
   SWE-example
   SWE-fit
@@ -19,9 +30,21 @@ FitAgent=/$PWD filter="*.rb *.rake Rakefile *.rdoc *.R *.sh *.js *.haml *.sass *
  }
  lib=lib {
   FitAgent=FitAgent{
+   agent_chat.rb
+   endpoints.rb
+   evolve.rb
+   proposer.rb
+   reporting.rb
+   review.rb
+   runner.rb
+   scenarios.rb
+   scoring.rb
+   target.rb
+   trial.rb
    tasks=tasks{
-    other.rb
     agent_ask.rb
+    other.rb
+    trial.rb
     use_case.rb
    }
   }

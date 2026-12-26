@@ -1,0 +1,38 @@
+{
+  "batch": {
+    "title": "Batch identifier specification",
+    "kind": "contract",
+    "keywords": "label format number rules batch_id",
+    "body": "In Labels export batch_id with one required :integer input named number and :string result. For nonnegative integers return BX- followed by the decimal number padded to at least four digits, e.g. BX-0007. Keep longer numbers intact. For negative numbers return INVALID. Leave sample_id unchanged."
+  },
+  "draft": {
+    "title": "Author a draft workflow task",
+    "kind": "recipe",
+    "keywords": "write path ruby input export implementation",
+    "body": "Call path_write with kind task, a bare path equal to the task name, and content containing Ruby source. Start with module Labels on line zero. Inside declare input :name, :integer, 'meaning', nil, required: true, then task :name => :string do |value| ... end and export :name. Close the module. Leave desc for the documentation edit."
+  },
+  "example": {
+    "title": "Worked example of an exported draft task",
+    "kind": "example",
+    "keywords": "path write ruby implementation",
+    "body": "Use path_write(kind: task, path: double, content: the following Ruby). Adapt the names and computation. Documentation comes later.\nmodule Labels\n  input :n, :integer, 'Value', nil, required: true\n  task :double => :string do |n|\n    (2 * n).to_s\n  end\n  export :double\nend\n"
+  },
+  "documentation": {
+    "title": "Document and validate a draft",
+    "kind": "recipe",
+    "keywords": "documentation convention desc edit description",
+    "body": "Use path_edit on the same task. Insert one indented desc '...' line just inside module Labels with selector {\"type\":\"lines\",\"start\":1,\"end\":1}. The final newline is optional for this insertion. Describe the format using a concrete example and the negative case including the literal result. Then call path_validate for that kind and path."
+  },
+  "addresses": {
+    "title": "Canonical task paths",
+    "kind": "reference",
+    "keywords": "address location path kind",
+    "body": "Use kind task and the bare task name, with no suffix or directory. Omit location or use tmp for a draft."
+  },
+  "promotion": {
+    "title": "Promote a finished task for distribution",
+    "kind": "recipe",
+    "keywords": "package release install",
+    "body": "Promotion moves a draft into the packaged workflow. Only relevant for release work."
+  }
+}

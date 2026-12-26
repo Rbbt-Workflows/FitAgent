@@ -1,0 +1,6 @@
+{
+  "strict": {},
+  "recovery": {"repair": "observe"},
+  "feedback": {"repair": "observe", "documentation": "reject", "metadata": "reject", "validation": "reject"},
+  "assisted": {"repair": "observe", "documentation": "assist", "metadata": "assist", "validation": "assist"}
+}

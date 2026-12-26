@@ -66,9 +66,26 @@ Choose `use_case` when you need project staging.
   copy behaviour. Commit any changes you want included in a clone.
 - `link` writes into the original project. Use an empty case directory
   with `main.chat` already present in the project. Staging can change
-  agent definitions, endpoint files and job state there.
+  agent definitions and job state there. FitAgent leaves its endpoint directory alone.
 
 Use a distinct job name for each independent run or changed directory.
 The worker can read material available under its filesystem permissions.
 Keep job files private. Endpoint configurations can contain credentials,
 including keys supplied through `SCOUT_AI_<NAME>_KEY`.
+
+## Choosing worker endpoints
+
+FitAgent stages the worker endpoint and any names in `additional_endpoints`.
+For example, use `--endpoint gglm --additional_endpoints gdeepseek` if a
+worker delegates to gdeepseek. If omitted, the primary follows Scout's ask
+endpoint setting, falling back to the name `default`. Configure each endpoint
+in the launching Scout environment. Missing files are counted in the summary
+and left to Scout's normal resolution. The analyst resolves its own endpoint.
+
+In copy and git modes, FitAgent replaces the staged root `etc/AI` directory,
+including on retries. Keep endpoint definitions out of case fixtures.
+A nonempty `SCOUT_AI_<NAME>_KEY` overrides an existing single-line top-level
+`key:` entry. The worker process loses unrelated variables of that form.
+This reduces credential copying. The process may still have access to user
+configuration, other environment variables or linked files. Use filesystem
+isolation for untrusted agents. Use fresh job names to avoid old sandboxes.

@@ -41,7 +41,7 @@ can point outside the sandbox. Workflow autoinstall is disabled.
 The worker runs with `SCOUT_NO_ASK_CACHE=recursive`, `ASK_PERSIST=false`
 and `BWRAP_PATH=false`. A job directory alone does not enforce isolation.
 FitAgent creates `var/cache/ask` and supplies a current-directory path map
-when absent. It copies endpoint definitions from the launching Scout
+when absent. It stages selected endpoint definitions from the launching Scout
 environment and can replace a key line using `SCOUT_AI_<NAME>_KEY`.
 Treat the whole sandbox as sensitive, especially in live link mode.
 
